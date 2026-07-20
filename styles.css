@@ -1,0 +1,91 @@
+.journal-feed {
+	overflow-y: auto;
+	padding-top: var(--size-4-4);
+}
+
+.journal-feed .jf-feed {
+	max-width: var(--file-line-width);
+	margin: 0 auto;
+	padding: 0 var(--size-4-4);
+}
+
+.journal-feed .jf-day {
+	margin-bottom: var(--size-4-8);
+	padding-bottom: var(--size-4-4);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.journal-feed .jf-day-header {
+	cursor: pointer;
+	margin: 0 0 var(--size-4-2) 0;
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+}
+
+.journal-feed .jf-day-header:hover {
+	color: var(--text-accent);
+}
+
+.journal-feed .jf-day-sub {
+	font-size: var(--font-smaller);
+	font-weight: var(--font-normal);
+	color: var(--text-muted);
+}
+
+.journal-feed .jf-sentinel {
+	text-align: center;
+	color: var(--text-faint);
+	font-size: var(--font-smaller);
+	padding: var(--size-4-4) 0 var(--size-4-8) 0;
+	min-height: 1px;
+}
+
+/* --- Embedded editor: strip leaf chrome and let it size to its content --- */
+
+.journal-feed .jf-day .view-header,
+.journal-feed .jf-day .inline-title {
+	display: none;
+}
+
+.journal-feed .jf-day .workspace-split,
+.journal-feed .jf-day .workspace-leaf,
+.journal-feed .jf-day .workspace-leaf-content,
+.journal-feed .jf-day .view-content,
+.journal-feed .jf-day .markdown-source-view,
+.journal-feed .jf-day .cm-editor,
+.journal-feed .jf-day .cm-scroller {
+	height: auto !important;
+	min-height: unset !important;
+	overflow: visible !important;
+}
+
+/* Obsidian sets `contain` on leaves, which forces a 0-height box when the
+   leaf lives outside the workspace layout. */
+.journal-feed .jf-day .workspace-leaf {
+	contain: none !important;
+	width: 100%;
+}
+
+.journal-feed .jf-day .workspace-leaf-content .view-content {
+	padding: 0;
+}
+
+.journal-feed .jf-day .cm-scroller {
+	padding-top: 0 !important;
+	padding-bottom: var(--size-4-2) !important;
+}
+
+/* Kill the typewriter-scroll bottom padding inside embedded editors. */
+.journal-feed .jf-day .cm-editor .cm-content {
+	padding-bottom: var(--size-4-2) !important;
+}
+
+.journal-feed .jf-day .markdown-source-view .cm-sizer {
+	padding-bottom: 0 !important;
+	min-height: 0 !important;
+}
+
+.journal-feed .jf-fallback {
+	color: var(--text-normal);
+}

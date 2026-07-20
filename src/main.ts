@@ -1,0 +1,66 @@
+import { Plugin, WorkspaceLeaf, debounce } from "obsidian";
+import { JournalView, VIEW_TYPE_JOURNAL } from "./JournalView";
+import { ensureTodayNote } from "./journalFiles";
+import { DEFAULT_SETTINGS, JournalFeedSettings, JournalFeedSettingTab } from "./settings";
+
+export default class JournalFeedPlugin extends Plugin {
+	settings!: JournalFeedSettings;
+
+	private refreshViews = debounce(
+		() => {
+			for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_JOURNAL)) {
+				const view = leaf.view;
+				if (view instanceof JournalView) void view.fullRefresh();
+			}
+		},
+		600,
+		true
+	);
+
+	async onload(): Promise<void> {
+		await this.loadSettings();
+
+		this.registerView(VIEW_TYPE_JOURNAL, (leaf) => new JournalView(leaf, this));
+
+		this.addRibbonIcon("calendar-days", "Open journal feed", () => this.activateView());
+
+		this.addCommand({
+			id: "open-journal-feed",
+			name: "Open journal feed",
+			callback: () => this.activateView(),
+		});
+
+		this.addCommand({
+			id: "open-todays-daily-note",
+			name: "Open today's daily note",
+			callback: async () => {
+				const file = await ensureTodayNote(this.app, this.settings);
+				await this.app.workspace.getLeaf("tab").openFile(file);
+			},
+		});
+
+		this.addSettingTab(new JournalFeedSettingTab(this.app, this));
+	}
+
+	async activateView(): Promise<void> {
+		const { workspace } = this.app;
+		let leaf: WorkspaceLeaf | null = null;
+		const existing = workspace.getLeavesOfType(VIEW_TYPE_JOURNAL);
+		if (existing.length > 0) {
+			leaf = existing[0];
+		} else {
+			leaf = workspace.getLeaf("tab");
+			await leaf.setViewState({ type: VIEW_TYPE_JOURNAL, active: true });
+		}
+		workspace.revealLeaf(leaf);
+	}
+
+	async loadSettings(): Promise<void> {
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+	}
+
+	async saveSettings(): Promise<void> {
+		await this.saveData(this.settings);
+		this.refreshViews();
+	}
+}
