@@ -14,6 +14,7 @@ One scrollable feed: today's daily note at the top, previous days below, each on
 - **Auto-creates today's note** the moment the feed is opened, optionally seeded from a template file.
 - **Today / Yesterday** relative headers, falling back to a configurable date format for older days.
 - **Click a day header** to open that file in its own tab.
+- **Hides the CalGet agenda** — the block [CalGet](https://github.com/Shidiq/obsidian-calget-plugin) writes into a daily note, with its headings, is left out of the feed and protected from edits there. The note itself keeps it.
 - **Stays in sync** with the vault — external creates/renames/deletes of journal files are picked up automatically.
 
 ## Installation
@@ -65,6 +66,7 @@ Each day section embeds a real Obsidian `MarkdownView` in a detached workspace l
 npm install
 npm run dev    # esbuild watch mode
 npm run build  # typecheck + production bundle
+npm test       # needs Node 22.18 or newer
 ```
 
 This plugin's build setup (esbuild + TypeScript) mirrors the standard Obsidian sample plugin.

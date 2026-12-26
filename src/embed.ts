@@ -1,4 +1,5 @@
 import { App, Component, MarkdownRenderer, TFile, WorkspaceLeaf, WorkspaceSplit } from "obsidian";
+import { findAgendaRange } from "./agendaBlock";
 
 /**
  * One day section in the feed: header + an embedded markdown editor bound to
@@ -33,7 +34,10 @@ export class EmbeddedDay {
 			comp.load();
 			this.fallback = comp;
 			const el = host.createDiv({ cls: "jf-fallback" });
-			await MarkdownRenderer.render(app, await app.vault.cachedRead(file), el, file.path, comp);
+			const text = await app.vault.cachedRead(file);
+			const agenda = findAgendaRange(text);
+			const shown = agenda ? text.slice(0, agenda.from) + text.slice(agenda.to) : text;
+			await MarkdownRenderer.render(app, shown, el, file.path, comp);
 		}
 	}
 

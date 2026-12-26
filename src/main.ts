@@ -1,4 +1,5 @@
-import { Plugin, WorkspaceLeaf, debounce } from "obsidian";
+import { MarkdownView, Plugin, WorkspaceLeaf, debounce, editorInfoField } from "obsidian";
+import { hideAgenda } from "./agendaBlock";
 import { JournalView, VIEW_TYPE_JOURNAL } from "./JournalView";
 import { ensureTodayNote } from "./journalFiles";
 import { DEFAULT_SETTINGS, JournalFeedSettings, JournalFeedSettingTab } from "./settings";
@@ -21,6 +22,17 @@ export default class JournalFeedPlugin extends Plugin {
 		await this.loadSettings();
 
 		this.registerView(VIEW_TYPE_JOURNAL, (leaf) => new JournalView(leaf, this));
+
+		// Obsidian marks text it loads from disk as "set".
+		this.registerEditorExtension(
+			hideAgenda(
+				(state) => {
+					const info = state.field(editorInfoField, false);
+					return info instanceof MarkdownView && !!info.containerEl.closest(".journal-feed");
+				},
+				(tr) => tr.isUserEvent("set")
+			)
+		);
 
 		this.addRibbonIcon("calendar-days", "Open journal feed", () => this.activateView());
 

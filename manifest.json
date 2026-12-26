@@ -1,7 +1,7 @@
 {
 	"id": "journal-feed",
 	"name": "Journal Feed",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"minAppVersion": "1.5.0",
 	"description": "Roam/Logseq-style continuous journal: a single scrollable view of daily notes, editable inline, one file per day.",
 	"author": "Shidiq",
