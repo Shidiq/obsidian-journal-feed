@@ -1,4 +1,4 @@
-import { MarkdownView, Plugin, WorkspaceLeaf, debounce, editorInfoField } from "obsidian";
+import { MarkdownView, Plugin, WorkspaceLeaf, editorInfoField } from "obsidian";
 import { hideAgenda } from "./agendaBlock";
 import { JournalView, VIEW_TYPE_JOURNAL } from "./JournalView";
 import { ensureTodayNote } from "./journalFiles";
@@ -7,16 +7,7 @@ import { DEFAULT_SETTINGS, JournalFeedSettings, JournalFeedSettingTab } from "./
 export default class JournalFeedPlugin extends Plugin {
 	settings!: JournalFeedSettings;
 
-	private refreshViews = debounce(
-		() => {
-			for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_JOURNAL)) {
-				const view = leaf.view;
-				if (view instanceof JournalView) void view.fullRefresh();
-			}
-		},
-		600,
-		true
-	);
+	private settingsChanged = false;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -72,7 +63,16 @@ export default class JournalFeedPlugin extends Plugin {
 	}
 
 	async saveSettings(): Promise<void> {
+		this.settingsChanged = true;
 		await this.saveData(this.settings);
-		this.refreshViews();
+	}
+
+	/** Rebuild open feeds if a setting changed since the last call. */
+	applySettings(): void {
+		if (!this.settingsChanged) return;
+		this.settingsChanged = false;
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_JOURNAL)) {
+			if (leaf.view instanceof JournalView) void leaf.view.fullRefresh();
+		}
 	}
 }

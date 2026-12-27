@@ -1,4 +1,4 @@
-import { ItemView, TFile, WorkspaceLeaf, debounce } from "obsidian";
+import { ItemView, Notice, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { EmbeddedDay } from "./embed";
 import { ensureTodayNote, isJournalPath, listJournalFiles, moment, parseJournalDate, todayPath } from "./journalFiles";
 import type JournalFeedPlugin from "./main";
@@ -13,10 +13,11 @@ export class JournalView extends ItemView {
 	private feedEl!: HTMLElement;
 	private sentinelEl!: HTMLElement;
 	private observer: IntersectionObserver | null = null;
-	private isLoading = false;
+	private queue: Promise<void> = Promise.resolve();
+	private closed = false;
 	private currentTodayPath = "";
 
-	private debouncedRefresh = debounce(() => void this.softRefresh(), 400, true);
+	private debouncedRefresh = debounce(() => void this.enqueue(() => this.softRefresh()), 400, true);
 
 	constructor(leaf: WorkspaceLeaf, plugin: JournalFeedPlugin) {
 		super(leaf);
@@ -47,18 +48,29 @@ export class JournalView extends ItemView {
 			})
 		);
 
-		// Route focus to the embedded editor under the cursor so commands,
-		// checkboxes and link clicks target the right file.
-		this.registerDomEvent(this.contentEl, "focusin", (evt) => {
-			const sectionEl = (evt.target as HTMLElement).closest?.(".jf-day");
-			if (!sectionEl) return;
-			for (const section of this.sections.values()) {
-				if (section.sectionEl === sectionEl && section.leaf) {
-					this.app.workspace.setActiveLeaf(section.leaf, { focus: false });
-					break;
-				}
-			}
+		// Route commands to the day being edited. Captured, so this runs before the
+		// editor's own focus handler, which updates the mobile toolbar.
+		this.registerDomEvent(
+			this.contentEl,
+			"focus",
+			(evt) => {
+				const sectionEl = (evt.target as HTMLElement).closest(".jf-day");
+				const section = [...this.sections.values()].find((s) => s.sectionEl === sectionEl);
+				if (!section) return;
+				// Activating a leaf resets the active editor, so do it first.
+				this.app.workspace.setActiveLeaf(this.leaf, { focus: false });
+				section.activate();
+			},
+			{ capture: true }
+		);
+
+		// Obsidian saves open editors when it quits or goes to the background,
+		// but only those in the workspace layout.
+		const doc = this.contentEl.doc;
+		this.registerDomEvent(doc, "visibilitychange", () => {
+			if (doc.visibilityState === "hidden") void this.saveSections();
 		});
+		this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.addPromise(this.saveSections())));
 
 		// Midnight rollover: when the date changes, rebuild so the new day appears on top.
 		this.registerInterval(
@@ -71,20 +83,47 @@ export class JournalView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.closed = true;
+		await this.queue;
 		this.observer?.disconnect();
 		this.observer = null;
-		for (const section of this.sections.values()) section.destroy();
-		this.sections.clear();
+		await this.destroySections();
 	}
 
-	async fullRefresh(): Promise<void> {
-		this.observer?.disconnect();
-		for (const section of this.sections.values()) section.destroy();
+	/** Everything that changes the feed awaits file loads, so it runs one task at a time. */
+	private enqueue(task: () => Promise<void>): Promise<void> {
+		this.queue = this.queue
+			.then(() => (this.closed ? undefined : task()))
+			.catch((e) => console.error("journal-feed: could not update the feed", e));
+		return this.queue;
+	}
+
+	private async saveSections(): Promise<void> {
+		await Promise.all([...this.sections.values()].map((s) => s.save()));
+	}
+
+	private async destroySections(): Promise<void> {
+		const sections = [...this.sections.values()];
 		this.sections.clear();
+		await Promise.all(sections.map((s) => s.destroy()));
+	}
+
+	fullRefresh(): Promise<void> {
+		return this.enqueue(() => this.rebuild());
+	}
+
+	private async rebuild(): Promise<void> {
+		this.observer?.disconnect();
+		await this.destroySections();
 		this.contentEl.empty();
 
 		this.currentTodayPath = todayPath(this.plugin.settings);
-		await ensureTodayNote(this.app, this.plugin.settings);
+		try {
+			await ensureTodayNote(this.app, this.plugin.settings);
+		} catch (e) {
+			console.error("journal-feed: could not create today's note", e);
+			new Notice(`Journal Feed could not create ${this.currentTodayPath}`);
+		}
 		this.files = listJournalFiles(this.app, this.plugin.settings);
 
 		this.feedEl = this.contentEl.createDiv({ cls: "jf-feed" });
@@ -92,32 +131,22 @@ export class JournalView extends ItemView {
 
 		this.observer = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((e) => e.isIntersecting)) void this.renderNextBatch();
+				if (!entries.some((e) => e.isIntersecting)) return;
+				// updateSentinel observes it again once the batch is in.
+				this.observer?.unobserve(this.sentinelEl);
+				void this.enqueue(() => this.renderNextBatch());
 			},
 			{ root: this.contentEl, rootMargin: "600px" }
 		);
-		this.observer.observe(this.sentinelEl);
 
 		await this.renderNextBatch();
 	}
 
 	/** Rendered sections always form a prefix of `this.files` (newest first). */
 	private async renderNextBatch(): Promise<void> {
-		if (this.isLoading) return;
-		this.isLoading = true;
-		try {
-			let added = 0;
-			for (const file of this.files) {
-				if (this.sections.has(file.path)) continue;
-				if (added >= this.plugin.settings.daysPerBatch) break;
-				const sectionEl = this.feedEl.createDiv({ cls: "jf-day" });
-				await this.mountSection(file, sectionEl);
-				added++;
-			}
-			this.updateSentinel();
-		} finally {
-			this.isLoading = false;
-		}
+		const batch = this.files.filter((f) => !this.sections.has(f.path)).slice(0, this.plugin.settings.daysPerBatch);
+		await Promise.all(batch.map((file) => this.mountSection(file, this.feedEl.createDiv({ cls: "jf-day" }))));
+		this.updateSentinel();
 	}
 
 	private async mountSection(file: TFile, sectionEl: HTMLElement): Promise<void> {
@@ -134,9 +163,9 @@ export class JournalView extends ItemView {
 		header.addEventListener("click", () => void this.app.workspace.getLeaf("tab").openFile(file));
 
 		const bodyEl = sectionEl.createDiv({ cls: "jf-day-body" });
-		const section = new EmbeddedDay(sectionEl, file.path);
+		const section = new EmbeddedDay(this.app, sectionEl, file.path);
 		this.sections.set(file.path, section);
-		await section.mount(this.app, bodyEl, file);
+		await section.mount(bodyEl, file);
 	}
 
 	private updateSentinel(): void {
@@ -168,8 +197,8 @@ export class JournalView extends ItemView {
 
 		for (const [path, section] of [...this.sections]) {
 			if (!newPaths.has(path)) {
-				section.destroy();
 				this.sections.delete(path);
+				await section.destroy();
 			}
 		}
 

@@ -25,6 +25,12 @@ export class JournalFeedSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
+	/** Applied on close: a half-typed folder or date format would create stray notes. */
+	hide(): void {
+		super.hide();
+		this.plugin.applySettings();
+	}
+
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();

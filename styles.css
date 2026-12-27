@@ -60,6 +60,11 @@
 	overflow: visible !important;
 }
 
+/* On phones Obsidian hides every split that is not the visible tab group. */
+.journal-feed .jf-day .workspace-split {
+	display: flex !important;
+}
+
 /* Obsidian sets `contain` on leaves, which forces a 0-height box when the
    leaf lives outside the workspace layout. */
 .journal-feed .jf-day .workspace-leaf {
