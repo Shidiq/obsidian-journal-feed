@@ -94,3 +94,98 @@
 .journal-feed .jf-fallback {
 	color: var(--text-normal);
 }
+
+/* --- Gallery --- */
+
+.jf-gallery .jf-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+/* Obsidian's floating navigation bar on phones covers the end of a view. */
+.jf-gallery > :last-child {
+	margin-bottom: var(--view-bottom-spacing);
+}
+
+.jf-gallery .jf-gallery-empty {
+	color: var(--text-muted);
+}
+
+/* Three columns on a phone held upright. */
+.jf-gallery .jf-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 28%, 180px), 1fr));
+	gap: var(--size-4-1);
+}
+
+.jf-gallery .jf-thumb {
+	display: block;
+	height: auto;
+	aspect-ratio: 1;
+	padding: 0;
+	overflow: hidden;
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.jf-gallery .jf-thumb:focus-visible {
+	box-shadow: 0 0 0 3px var(--background-modifier-border-focus);
+}
+
+.jf-gallery .jf-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.modal.jf-viewer {
+	width: 100%;
+	max-width: 100%;
+	height: 100%;
+	max-height: 100%;
+	border-radius: 0;
+}
+
+.jf-viewer .modal-content {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	min-height: 0;
+	overflow: hidden;
+}
+
+.jf-viewer .jf-strip {
+	flex: 1;
+	display: flex;
+	min-height: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	/* Positions are counted from the left. */
+	direction: ltr;
+}
+
+.jf-viewer .jf-page {
+	flex: 0 0 100%;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+}
+
+.jf-viewer .jf-page img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.jf-viewer .jf-viewer-bar {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: var(--size-4-2);
+}

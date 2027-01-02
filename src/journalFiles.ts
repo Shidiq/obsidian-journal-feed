@@ -1,4 +1,5 @@
-import { App, TFile, TFolder, normalizePath, moment as obsidianMoment } from "obsidian";
+import { App, TFile, TFolder, getLinkpath, normalizePath, moment as obsidianMoment } from "obsidian";
+import { arrangePictures, dayInNames, isPhoto, isPicture, type Picture } from "./pictures";
 import type { JournalFeedSettings } from "./settings";
 
 // Obsidian bundles moment, but its type re-export loses the call signature
@@ -43,6 +44,22 @@ export function listJournalFiles(app: App, settings: JournalFeedSettings): TFile
 	}
 	dated.sort((a, b) => b.date.valueOf() - a.date.valueOf());
 	return dated.map((d) => d.file);
+}
+
+/** What the gallery shows: every picture in the journal, or only Harian photos, but from any note. */
+export function listPictures(app: App, settings: JournalFeedSettings): Picture[] {
+	const pictures: Picture[] = [];
+	for (const note of app.vault.getMarkdownFiles()) {
+		const inJournal = isJournalPath(note.path, settings);
+		if (settings.galleryShowsAll && !inJournal) continue;
+		for (const { link } of app.metadataCache.getFileCache(note)?.embeds ?? []) {
+			const file = app.metadataCache.getFirstLinkpathDest(getLinkpath(link), note.path);
+			if (!file || !isPicture(file.extension) || !(settings.galleryShowsAll || isPhoto(file.name))) continue;
+			const date = inJournal ? parseJournalDate(note.basename, settings) : null;
+			pictures.push({ file, note, day: date?.format("YYYY-MM-DD") ?? dayInNames(note.basename, file.name) });
+		}
+	}
+	return arrangePictures(pictures);
 }
 
 /** Create today's daily note (and the journal folder) if missing. Returns the file. */

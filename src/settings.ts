@@ -7,6 +7,8 @@ export interface JournalFeedSettings {
 	headerFormat: string;
 	templatePath: string;
 	daysPerBatch: number;
+	/** Chosen in the gallery itself. */
+	galleryShowsAll: boolean;
 }
 
 export const DEFAULT_SETTINGS: JournalFeedSettings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: JournalFeedSettings = {
 	headerFormat: "dddd, MMMM Do, YYYY",
 	templatePath: "",
 	daysPerBatch: 7,
+	galleryShowsAll: false,
 };
 
 export class JournalFeedSettingTab extends PluginSettingTab {

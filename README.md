@@ -15,6 +15,7 @@ One scrollable feed: today's daily note at the top, previous days below, each on
 - **Today / Yesterday** relative headers, falling back to a configurable date format for older days.
 - **Click a day header** to open that file in its own tab.
 - **Hides the CalGet agenda** — the block [CalGet](https://github.com/Shidiq/obsidian-calget-plugin) writes into a daily note, with its headings, is left out of the feed and protected from edits there. The note itself keeps it.
+- **Gallery** — the pictures in your notes in one grid, newest first and grouped by month. Choose between **Photos** (taken with the Harian app, from any note) and **All journal images**. Click one to see it on the whole screen, swipe or use the arrow keys for the others, and open its note or share it from there.
 - **Stays in sync** with the vault — external creates/renames/deletes of journal files are picked up automatically.
 
 ## Installation
@@ -39,6 +40,7 @@ Copy the resulting `main.js`, `manifest.json`, and `styles.css` into `<your vaul
 ## Usage
 
 - Click the calendar-days ribbon icon, or run the **Open journal feed** command, to open the feed.
+- Click the images icon at the top of the feed, or run the **Open journal gallery** command, to open the gallery. The **…** button under a picture has Obsidian's file menu, with **Share** on phones.
 - Run **Open today's daily note** to jump straight to today's file in a normal tab (works even with the feed closed).
 - Start typing in any day's section — it saves like any other Obsidian note.
 

@@ -1,5 +1,6 @@
 import { ItemView, Notice, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { EmbeddedDay } from "./embed";
+import { VIEW_TYPE_GALLERY } from "./GalleryView";
 import { ensureTodayNote, isJournalPath, listJournalFiles, moment, parseJournalDate, todayPath } from "./journalFiles";
 import type JournalFeedPlugin from "./main";
 
@@ -38,6 +39,7 @@ export class JournalView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("journal-feed");
+		this.addAction("images", "Open journal gallery", () => void this.plugin.activateView(VIEW_TYPE_GALLERY));
 
 		this.registerEvent(this.app.vault.on("create", (f) => this.maybeRefresh(f.path)));
 		this.registerEvent(this.app.vault.on("delete", (f) => this.maybeRefresh(f.path)));
