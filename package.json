@@ -1,6 +1,6 @@
 {
 	"name": "journal-feed",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"description": "Roam/Logseq-style continuous journal feed for Obsidian.",
 	"main": "main.js",
 	"scripts": {

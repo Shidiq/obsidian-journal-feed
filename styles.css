@@ -159,6 +159,21 @@
 	overflow: hidden;
 }
 
+/* Filling the screen puts the viewer under the status bar and the home indicator. */
+.is-mobile .jf-viewer .modal-header {
+	margin-top: var(--safe-area-inset-top);
+}
+
+/* Obsidian renamed its close button. */
+.is-mobile .jf-viewer .modal-header-button,
+.is-mobile .jf-viewer .modal-close-button {
+	top: calc(var(--safe-area-inset-top) + var(--size-4-3));
+}
+
+.is-mobile .jf-viewer .modal-content {
+	padding-bottom: max(var(--size-4-4), var(--safe-area-inset-bottom));
+}
+
 .jf-viewer .jf-strip {
 	flex: 1;
 	display: flex;
